@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrystalCram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#00308F; --bg2:#002880; --bg3:#001f6b;
+  --border:rgba(227,226,254,0.12); --border2:rgba(227,226,254,0.28);
+  --accent:#7572fc; --accent2:#e3e2fe; --accent3:#ff6b8a;
+  --text:#e3e2fe; --text2:rgba(227,226,254,0.6); --text3:rgba(227,226,254,0.3);
+  --mono:'Space Mono',monospace; --sans:'Syne',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(227,226,254,0.08) 1px,transparent 1px),linear-gradient(90deg,rgba(227,226,254,0.08) 1px,transparent 1px),linear-gradient(rgba(227,226,254,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(227,226,254,0.03) 1px,transparent 1px);
+  background-size:80px 80px,80px 80px,20px 20px,20px 20px;pointer-events:none;z-index:0;}
+.container{max-width:980px;margin:0 auto;padding:0 24px;position:relative;z-index:1;}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.15;}
+.frac .num{border-bottom:1.5px solid currentColor;padding:0 4px 2px;font-size:.87em;}
+.frac .den{padding:2px 4px 0;font-size:.87em;}
+sup{font-size:.68em;vertical-align:super;line-height:0;}
+header{padding:40px 24px 0;}
+.logo{font-size:30px;font-weight:800;letter-spacing:-.5px;color:var(--accent);}
+.logo span{color:var(--text2);font-weight:400;}
+nav{display:flex;border-bottom:1px solid var(--border2);margin:32px 24px 0;overflow-x:auto;}
+.tab{font-family:var(--mono);font-size:15px;letter-spacing:1px;text-transform:uppercase;padding:12px 22px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s,border-color .2s;white-space:nowrap;}
+.tab:hover{color:var(--accent);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+section{display:none;padding:32px 24px 60px;}
+section.active{display:block;}
+
+/* FLASHCARDS */
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;}
+.fc-card{perspective:1000px;height:280px;cursor:pointer;}
+.fc-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,0,.2,1);}
+.fc-card.flipped .fc-inner{transform:rotateY(180deg);}
+.fc-front,.fc-back{position:absolute;inset:0;backface-visibility:hidden;border:1px solid var(--border2);border-radius:12px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;background:var(--bg2);}
+.fc-back{transform:rotateY(180deg);background:var(--bg3);border-color:rgba(117,114,252,.35);}
+.fc-structure{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;}
+.fc-label{font-size:22px;font-weight:700;margin-top:8px;}
+.fc-hint{font-family:var(--mono);font-size:11px;color:var(--text3);}
+.fc-atom{font-size:52px;opacity:.07;position:absolute;bottom:14px;right:18px;font-family:var(--mono);}
+.fc-table{font-size:14px;overflow:hidden;}
+.fc-row{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border);}
+.fc-row:last-child{border-bottom:none;}
+.fc-k{font-family:var(--mono);font-size:12px;color:var(--text2);min-width:130px;flex-shrink:0;}
+.fc-v{color:var(--accent2);font-weight:700;font-family:var(--mono);font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:2px;}
+.fc-controls{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap;}
+.fc-filter{font-family:var(--mono);font-size:12px;padding:6px 14px;border:1px solid var(--border2);border-radius:4px;background:transparent;color:var(--text2);cursor:pointer;transition:.2s;}
+.fc-filter:hover,.fc-filter.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+/* CALCULATOR */
+.calc-layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+@media(max-width:640px){.calc-layout{grid-template-columns:1fr;}}
+.panel{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:26px;}
+.panel h2{font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:22px;}
+.field{margin-bottom:16px;}
+.field label{font-family:var(--mono);font-size:12px;color:var(--text2);display:block;margin-bottom:6px;}
+.field input,.field select{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:10px 13px;color:var(--text);font-family:var(--mono);font-size:14px;outline:none;transition:border-color .2s;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field select option{background:var(--bg3);}
+.calc-btn{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:opacity .2s;}
+.calc-btn:hover{opacity:.82;}
+.result-box{margin-top:20px;background:var(--bg3);border:1px solid rgba(117,114,252,.4);border-radius:8px;padding:20px;font-family:var(--mono);}
+.result-label{font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.result-val{font-size:30px;font-weight:700;color:var(--accent);}
+.result-unit{font-size:14px;color:var(--text2);margin-left:5px;}
+.result-detail{margin-top:14px;font-size:14px;color:var(--text2);line-height:2.2;font-family:var(--mono);}
+.result-detail b{color:var(--text);}
+.formula-box{background:var(--bg3);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:16px 18px;font-family:var(--mono);color:var(--text2);margin-top:16px;}
+.formula-box .flabel{font-size:12px;color:var(--text2);margin-bottom:10px;}
+.feq{color:var(--accent2);font-size:16px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;line-height:2.8;margin-bottom:4px;}
+
+/* QUIZ */
+.quiz-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.score-badge{font-family:var(--mono);font-size:13px;color:var(--accent2);background:rgba(240,160,64,.1);border:1px solid rgba(240,160,64,.3);border-radius:20px;padding:5px 16px;}
+.q-card{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:30px;max-width:660px;}
+.q-category{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;}
+.q-text{font-size:19px;font-weight:500;line-height:1.55;margin-bottom:26px;}
+.q-options{display:flex;flex-direction:column;gap:10px;}
+.q-opt{font-family:var(--mono);font-size:15px;padding:13px 18px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;cursor:pointer;text-align:left;color:var(--text);transition:border-color .15s,background .15s;}
+.q-opt:hover:not(:disabled){border-color:var(--accent);background:rgba(117,114,252,.07);}
+.q-opt.correct{border-color:#4ade80;background:rgba(74,222,128,.1);color:#4ade80;}
+.q-opt.wrong{border-color:var(--accent3);background:rgba(224,85,85,.1);color:var(--accent3);}
+.q-opt:disabled{cursor:default;}
+.q-feedback{margin-top:18px;font-family:var(--mono);font-size:13px;line-height:1.8;color:var(--text2);min-height:40px;}
+.q-next{margin-top:22px;padding:11px 26px;background:transparent;border:1px solid var(--accent);color:var(--accent);border-radius:6px;font-family:var(--mono);font-size:13px;cursor:pointer;transition:background .2s,color .2s;display:none;}
+.q-next:hover{background:var(--accent);color:#fff;}
+.q-mode{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.q-mode-btn{font-family:var(--mono);font-size:12px;padding:6px 15px;border:1px solid var(--border2);border-radius:4px;background:transparent;color:var(--text2);cursor:pointer;transition:.2s;}
+.q-mode-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.q-progress{font-family:var(--mono);font-size:12px;color:var(--text3);margin-bottom:14px;}
+
+/* REFERENCE */
+.ref-section-title{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;}
+.ref-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px;}
+.ref-table th{color:var(--accent);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:9px 13px;border-bottom:1px solid var(--border2);text-align:left;}
+.ref-table td{padding:12px 13px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+.ref-table td:first-child{color:var(--text);font-weight:700;}
+.ref-table tr:hover td{background:rgba(117,114,252,.04);}
+.ref-val{color:var(--accent2);}
+
+/* CHAT */
+.chat-layout{display:flex;flex-direction:column;height:calc(100vh - 220px);min-height:480px;max-width:760px;}
+.chat-messages{flex:1;overflow-y:auto;background:var(--bg2);border:1px solid var(--border2);border-radius:12px 12px 0 0;padding:20px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth;}
+.chat-messages::-webkit-scrollbar{width:4px;}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.chat-bubble{display:flex;gap:12px;align-items:flex-start;}
+.chat-bubble.user{flex-direction:row-reverse;}
+.bubble-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:700;}
+.bubble-avatar.ai{background:rgba(117,114,252,.2);color:var(--accent);border:1px solid rgba(117,114,252,.3);}
+.bubble-avatar.user{background:rgba(160,160,160,.15);color:var(--text2);border:1px solid var(--border2);}
+.bubble-text{max-width:85%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.7;font-family:var(--mono);}
+.chat-bubble.ai .bubble-text{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-top-left-radius:2px;}
+.chat-bubble.user .bubble-text{background:rgba(117,114,252,.12);border:1px solid rgba(117,114,252,.25);color:var(--text);border-top-right-radius:2px;}
+.bubble-text p{margin-bottom:8px;} .bubble-text p:last-child{margin-bottom:0;}
+.bubble-text code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:3px;font-size:12px;}
+.typing-dot{display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;animation:blink 1.2s infinite;margin:0 2px;}
+.typing-dot:nth-child(2){animation-delay:.2s;} .typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.chat-input-row{display:flex;background:var(--bg2);border:1px solid var(--border2);border-top:none;border-radius:0 0 12px 12px;overflow:hidden;}
+.chat-input{flex:1;background:transparent;border:none;outline:none;padding:14px 16px;color:var(--text);font-family:var(--mono);font-size:14px;resize:none;height:52px;line-height:1.5;}
+.chat-input::placeholder{color:var(--text3);}
+.chat-send{padding:0 20px;background:var(--accent);border:none;color:#fff;font-family:var(--mono);font-size:18px;cursor:pointer;transition:opacity .2s;display:flex;align-items:center;justify-content:center;}
+.chat-send:hover{opacity:.82;} .chat-send:disabled{opacity:.4;cursor:default;}
+.chat-suggestions{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.chat-suggestion{font-family:var(--mono);font-size:11px;padding:5px 12px;border:1px solid var(--border2);border-radius:20px;background:transparent;color:var(--text2);cursor:pointer;transition:.2s;}
+.chat-suggestion:hover{border-color:var(--accent);color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="container">
+  <header><div class="logo">Crystal<span>Cram</span></div></header>
+  <nav>
+    <div class="tab active" onclick="showTab('cards',event)">Flashcards</div>
+    <div class="tab" onclick="showTab('calc',event)">d-spacing Calc</div>
+    <div class="tab" onclick="showTab('quiz',event)">Miller&#8211;Bragg Quiz</div>
+    <div class="tab" onclick="showTab('ref',event)">Reference</div>
+    <div class="tab" onclick="showTab('viz',event)">3D Visualiser</div>
+    <div class="tab" onclick="showTab('ai',event)">AI Tutor</div>
+  </nav>
+
+  <!-- FLASHCARDS -->
+  <section id="cards" class="active">
+    <div class="fc-controls">
+      <button class="fc-filter on" onclick="filterCards('all',this)">All</button>
+      <button class="fc-filter" onclick="filterCards('BCC',this)">BCC</button>
+      <button class="fc-filter" onclick="filterCards('FCC',this)">FCC</button>
+      <button class="fc-filter" onclick="filterCards('HCP',this)">HCP</button>
+      <button class="fc-filter" onclick="filterCards('SC',this)">Simple Cubic</button>
+    </div>
+    <div class="fc-grid" id="card-grid"></div>
+  </section>
+
+  <!-- CALCULATOR -->
+  <section id="calc">
+    <div class="calc-layout">
+      <div class="panel">
+        <h2>d-spacing Calculator</h2>
+        <div class="field"><label>Crystal System</label>
+          <select id="system" onchange="updateCalcUI()">
+            <option value="cubic">Cubic (BCC / FCC / SC)</option>
+            <option value="hex">Hexagonal (HCP)</option>
+            <option value="tetra">Tetragonal</option>
+            <option value="ortho">Orthorhombic</option>
+          </select>
+        </div>
+        <div class="field"><label>h</label><input type="number" id="hh" value="1" min="-9" max="9"></div>
+        <div class="field"><label>k</label><input type="number" id="kk" value="1" min="-9" max="9"></div>
+        <div class="field"><label>l</label><input type="number" id="ll" value="0" min="-9" max="9"></div>
+        <div class="field"><label>a (&#8491;)</label><input type="number" id="aa" value="3.615" step="0.001"></div>
+        <div id="extra-fields"></div>
+        <button class="calc-btn" onclick="calcD()">Calculate d-spacing</button>
+        <div class="result-box" id="result-box" style="display:none"></div>
+      </div>
+      <div class="panel">
+        <h2>Active Formula</h2>
+        <div id="formula-display">
+          <div class="formula-box">
+            <div class="flabel">Cubic:</div>
+            <div class="feq"><span class="frac"><span class="num">1</span><span class="den">d<sup>2</sup></span></span> = <span class="frac"><span class="num">h<sup>2</sup>+k<sup>2</sup>+l<sup>2</sup></span><span class="den">a<sup>2</sup></span></span></div>
+            <div class="feq">&#8594;&nbsp;d = <span class="frac"><span class="num">a</span><span class="den">&#8730;(h<sup>2</sup>+k<sup>2</sup>+l<sup>2</sup>)</span></span></div>
+          </div>
+        </div>
+        <div style="margin-top:22px">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">Bragg's Law</div>
+          <div class="formula-box">
+            <div class="feq">n&#955; = 2d &middot; sin(&#952;)</div>
+            <div style="font-size:13px;color:var(--text2);line-height:2.1;margin-top:8px;font-family:var(--mono)">n = reflection order<br>&#955; = X-ray wavelength<br>d = interplanar spacing<br>&#952; = Bragg angle</div>
+          </div>
+        </div>
+        <div style="margin-top:20px">
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">Bragg Angle Calculator</div>
+          <div class="field"><label>&#955; wavelength (&#8491;) &mdash; CuK&#945; = 1.5406</label><input type="number" id="lambda" value="1.5406" step="0.0001"></div>
+          <div class="field"><label>n (order)</label><input type="number" id="nn" value="1" min="1" max="5"></div>
+          <button class="calc-btn" onclick="calcTheta()">Calculate 2&#952;</button>
+          <div class="result-box" id="theta-box" style="display:none;margin-top:14px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz">
+    <!-- LOBBY -->
+    <div id="quiz-lobby">
+      <div style="margin-bottom:24px">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px">Practice Mode</div>
+        <div class="q-mode" id="mode-btns">
+          <button class="q-mode-btn active" onclick="setMode('all',this)">All Topics</button>
+          <button class="q-mode-btn" onclick="setMode('planes',this)">Miller Planes</button>
+          <button class="q-mode-btn" onclick="setMode('params',this)">Lattice Params</button>
+          <button class="q-mode-btn" onclick="setMode('apf',this)">APF / Density</button>
+        </div>
+        <button class="calc-btn" style="max-width:220px;margin-top:12px" onclick="startPractice()">Start Practice &#8594;</button>
+      </div>
+      <div style="border-top:1px solid var(--border2);padding-top:24px">
+        <div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px">Exam Mode</div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:18px">
+          <div class="panel" style="padding:16px 20px;flex:1;min-width:160px">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text2);margin-bottom:8px">Questions</div>
+            <select id="exam-count" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:14px;width:100%">
+              <option value="10">10 questions</option>
+              <option value="15" selected>15 questions</option>
+              <option value="20">20 questions</option>
+            </select>
+          </div>
+          <div class="panel" style="padding:16px 20px;flex:1;min-width:160px">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text2);margin-bottom:8px">Time Limit</div>
+            <select id="exam-time" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:14px;width:100%">
+              <option value="300">5 minutes</option>
+              <option value="600" selected>10 minutes</option>
+              <option value="900">15 minutes</option>
+              <option value="1200">20 minutes</option>
+            </select>
+          </div>
+        </div>
+        <button class="calc-btn" style="max-width:220px" onclick="startExam()">Start Exam &#8594;</button>
+      </div>
+    </div>
+    <!-- PRACTICE -->
+    <div id="quiz-practice" style="display:none">
+      <div class="quiz-header">
+        <div class="q-mode" id="practice-mode-display"></div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="score-badge" id="score-badge">Score: 0 / 0</span>
+          <button onclick="endSession()" style="font-family:var(--mono);font-size:11px;padding:5px 12px;background:transparent;border:1px solid var(--border2);border-radius:4px;color:var(--text2);cursor:pointer">&#10005; End</button>
+        </div>
+      </div>
+      <div class="q-progress" id="q-progress">Question 1</div>
+      <div class="q-card">
+        <div class="q-category" id="q-cat"></div>
+        <div class="q-text" id="q-text"></div>
+        <div class="q-options" id="q-options"></div>
+        <div class="q-feedback" id="q-feedback"></div>
+        <button class="q-next" id="q-next" onclick="nextQ()">Next question &#8594;</button>
+      </div>
+    </div>
+    <!-- EXAM -->
+    <div id="quiz-exam" style="display:none">
+      <div class="quiz-header">
+        <div style="font-family:var(--mono);font-size:13px;color:var(--text2)">Question <span id="exam-q-num">1</span> / <span id="exam-q-total">15</span></div>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent)" id="exam-timer">10:00</div>
+          <button onclick="endExam(false)" style="font-family:var(--mono);font-size:11px;padding:5px 12px;background:transparent;border:1px solid var(--border2);border-radius:4px;color:var(--text2);cursor:pointer">&#10005; Quit</button>
+        </div>
+      </div>
+      <div style="background:var(--bg3);border-radius:4px;height:4px;margin-bottom:20px;overflow:hidden">
+        <div id="exam-progress-bar" style="height:100%;background:var(--accent);transition:width .3s;width:0%"></div>
+      </div>
+      <div class="q-card">
+        <div class="q-category" id="exam-cat"></div>
+        <div class="q-text" id="exam-text"></div>
+        <div class="q-options" id="exam-options"></div>
+      </div>
+    </div>
+    <!-- RESULTS -->
+    <div id="quiz-results" style="display:none">
+      <div class="q-card" style="max-width:500px">
+        <div style="text-align:center;padding:10px 0 20px">
+          <div id="results-emoji" style="font-size:48px;margin-bottom:12px"></div>
+          <div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px" id="results-label"></div>
+          <div style="font-size:52px;font-weight:800;color:var(--accent)" id="results-score"></div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--text2);margin-top:8px" id="results-detail"></div>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:20px" id="results-breakdown"></div>
+        <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">
+          <button class="calc-btn" style="flex:1" onclick="showLobby()">Back to Menu</button>
+          <button class="calc-btn" style="flex:1;background:transparent;border:1px solid var(--accent);color:var(--accent)" onclick="retryExam()">Try Again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REFERENCE -->
+  <section id="ref">
+    <div style="margin-bottom:36px">
+      <div class="ref-section-title">Crystal Structure Parameters</div>
+      <table class="ref-table">
+        <thead><tr><th>Structure</th><th>Unit Cell</th><th>Atoms/Cell</th><th>APF</th><th>CN</th><th>a in terms of r</th><th>Planar Density (110)</th></tr></thead>
+        <tbody>
+          <tr><td>Simple Cubic</td><td>a<sup>3</sup></td><td class="ref-val">1</td><td class="ref-val">0.5236</td><td class="ref-val">6</td><td class="ref-val">a = 2r</td><td class="ref-val"><span class="frac"><span class="num">1</span><span class="den">2&#8730;2 a<sup>2</sup></span></span></td></tr>
+          <tr><td>BCC</td><td>a<sup>3</sup></td><td class="ref-val">2</td><td class="ref-val">0.6802</td><td class="ref-val">8</td><td class="ref-val">a = <span class="frac"><span class="num">4r</span><span class="den">&#8730;3</span></span></td><td class="ref-val"><span class="frac"><span class="num">1</span><span class="den">&#8730;2 a<sup>2</sup></span></span></td></tr>
+          <tr><td>FCC</td><td>a<sup>3</sup></td><td class="ref-val">4</td><td class="ref-val">0.7405</td><td class="ref-val">12</td><td class="ref-val">a = 2&#8730;2 r</td><td class="ref-val"><span class="frac"><span class="num">2</span><span class="den">&#8730;2 a<sup>2</sup></span></span></td></tr>
+          <tr><td>HCP</td><td>hex</td><td class="ref-val">6</td><td class="ref-val">0.7405</td><td class="ref-val">12</td><td class="ref-val">a = 2r</td><td class="ref-val">&mdash;</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-bottom:36px">
+      <div class="ref-section-title">Common Metal Lattice Constants</div>
+      <table class="ref-table">
+        <thead><tr><th>Metal</th><th>Structure</th><th>a (&#8491;)</th><th>c (&#8491;)</th><th>c/a</th></tr></thead>
+        <tbody>
+          <tr><td>Cu</td><td>FCC</td><td class="ref-val">3.615</td><td>&mdash;</td><td>&mdash;</td></tr>
+          <tr><td>Al</td><td>FCC</td><td class="ref-val">4.050</td><td>&mdash;</td><td>&mdash;</td></tr>
+          <tr><td>Ni</td><td>FCC</td><td class="ref-val">3.524</td><td>&mdash;</td><td>&mdash;</td></tr>
+          <tr><td>Au</td><td>FCC</td><td class="ref-val">4.078</td><td>&mdash;</td><td>&mdash;</td></tr>
+          <tr><td>Fe (&#945;)</td><td>BCC</td><td class="ref-val">2.866</td><td>&mdash;</td><td>&mdash;</td></tr>
+          <tr><td>W</td><td>BCC</td><td class="ref-val">3.165</td><td>&mdash;</td><td>&mdash;</td></tr>
+          <tr><td>Cr</td><td>BCC</td><td class="ref-val">2.884</td><td>&mdash;</td><td>&mdash;</td></tr>
+          <tr><td>Ti (&#945;)</td><td>HCP</td><td class="ref-val">2.951</td><td class="ref-val">4.684</td><td class="ref-val">1.587</td></tr>
+          <tr><td>Mg</td><td>HCP</td><td class="ref-val">3.209</td><td class="ref-val">5.211</td><td class="ref-val">1.624</td></tr>
+          <tr><td>Zn</td><td>HCP</td><td class="ref-val">2.665</td><td class="ref-val">4.947</td><td class="ref-val">1.856</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="ref-section-title">Systematic Absences (Extinction Rules)</div>
+      <table class="ref-table">
+        <thead><tr><th>Structure</th><th>Allowed Reflections</th><th>Example present</th><th>Example absent</th></tr></thead>
+        <tbody>
+          <tr><td>SC</td><td>All (h,k,l)</td><td class="ref-val">(100)</td><td>none</td></tr>
+          <tr><td>BCC</td><td>h+k+l = even</td><td class="ref-val">(110), (200), (211)</td><td>(100), (111)</td></tr>
+          <tr><td>FCC</td><td>h,k,l all odd or all even</td><td class="ref-val">(111), (200), (220)</td><td>(100), (110)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3D VISUALISER -->
+  <section id="viz">
+    <div style="display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap;align-items:center">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="fc-filter on" onclick="loadStructure('bcc',this)">BCC</button>
+        <button class="fc-filter" onclick="loadStructure('fcc',this)">FCC</button>
+        <button class="fc-filter" onclick="loadStructure('hcp',this)">HCP</button>
+        <button class="fc-filter" onclick="loadStructure('sc',this)">Simple Cubic</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-left:auto">Drag to rotate &nbsp;|&nbsp; Scroll to zoom</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:20px">
+      <div><canvas id="viz-canvas" style="width:100%;border-radius:12px;border:1px solid var(--border2);background:#001050;display:block;cursor:grab"></canvas></div>
+      <div class="panel" id="viz-info" style="padding:22px;font-family:var(--mono);font-size:13px;line-height:2.2"></div>
+    </div>
+  </section>
+
+  <!-- AI TUTOR -->
+  <section id="ai">
+    <div class="chat-layout">
+      <div class="chat-suggestions">
+        <button class="chat-suggestion" onclick="suggest(this)">What is the APF of BCC?</button>
+        <button class="chat-suggestion" onclick="suggest(this)">Explain extinction rules for FCC</button>
+        <button class="chat-suggestion" onclick="suggest(this)">Derive the d-spacing formula</button>
+        <button class="chat-suggestion" onclick="suggest(this)">How do I find Miller indices?</button>
+        <button class="chat-suggestion" onclick="suggest(this)">Compare FCC and HCP stacking</button>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-bubble ai">
+          <div class="bubble-avatar ai">CC</div>
+          <div class="bubble-text">Hi! I'm the CrystalCram AI tutor. Ask me anything about crystal structures &mdash; Miller indices, lattice parameters, APF, Bragg diffraction, planar densities, extinction rules, or anything else from your materials science course.</div>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chat-input" placeholder="Ask a crystal structures question..." onkeydown="handleKey(event)"></textarea>
+        <button class="chat-send" id="chat-send" onclick="sendMessage()" title="Send">&#9658;</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+function frac(n,d){return`<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;}
+
+// ===== FLASHCARDS =====
+const cards=[
+  {type:'BCC',name:'Body-Centered Cubic',symbol:'BCC',rows:[['Atoms/cell','2'],['APF','0.6802 (68.0%)'],['Coord. No.','8'],['a =',frac('4r','&#8730;3')],['Close-packed dir','&#10216;111&#10217;'],['Examples','Fe(&#945;), W, Cr, Mo, V']]},
+  {type:'FCC',name:'Face-Centered Cubic',symbol:'FCC',rows:[['Atoms/cell','4'],['APF','0.7405 (74.1%)'],['Coord. No.','12'],['a =','2&#8730;2 &middot; r'],['Close-packed dir','&#10216;110&#10217;'],['Close-packed plane','{111}'],['Examples','Cu, Al, Ni, Ag, Au']]},
+  {type:'HCP',name:'Hexagonal Close-Packed',symbol:'HCP',rows:[['Atoms/cell','6'],['APF','0.7405 (74.1%)'],['Coord. No.','12'],['a =','2r'],['c/a (ideal)','1.633'],['Close-packed plane','(0001)'],['Examples','Ti(&#945;), Mg, Zn, Co']]},
+  {type:'SC',name:'Simple Cubic',symbol:'SC',rows:[['Atoms/cell','1'],['APF','0.5236 (52.4%)'],['Coord. No.','6'],['a =','2r'],['Close-packed dir','&#10216;100&#10217;'],['Example','Polonium (Po)']]},
+  {type:'BCC',name:'BCC &mdash; Planar Densities',symbol:'BCC',rows:[['(110) PD',frac('1','&#8730;2 a<sup>2</sup>')],['(100) PD',frac('1','a<sup>2</sup>')+' [corners]'],['(111) PD','0 [no atoms]'],['Densest plane','(110)'],['Note','No close-packed planes']]},
+  {type:'FCC',name:'FCC &mdash; Planar Densities',symbol:'FCC',rows:[['(111) PD',frac('2','&#8730;3 a<sup>2</sup>')],['(110) PD',frac('2','&#8730;2 a<sup>2</sup>')],['(100) PD',frac('2','a<sup>2</sup>')],['Densest plane','(111)'],['Note','{111} are close-packed']]},
+  {type:'BCC',name:'BCC &mdash; Extinction Rules',symbol:'BCC',rows:[['Allowed reflns','h+k+l = even'],['Present','(110),(200),(211)'],['Absent','(100),(111),(210)'],['Rule memory','Sum must be EVEN'],['Why','Destructive interference']]},
+  {type:'FCC',name:'FCC &mdash; Extinction Rules',symbol:'FCC',rows:[['Allowed reflns','all odd or all even'],['Present','(111),(200),(220),(311)'],['Absent','(100),(110),(210)'],['Rule memory','Mixed indices &#8594; absent'],['Why','Destructive interference']]},
+  {type:'HCP',name:'HCP &mdash; Lattice Params',symbol:'HCP',rows:[['Basis vectors','a&#8321;, a&#8322;, c'],['c/a ideal','1.633 (= &#8730;(8/3))'],['Coordination','12 (like FCC)'],['Stacking','ABABAB&#8230;'],['vs FCC stacking','ABCABC&#8230;'],['Density','Same APF as FCC']]}
+];
+let activeFilter='all';
+function filterCards(f,btn){activeFilter=f;document.querySelectorAll('.fc-filter').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderCards();}
+function renderCards(){
+  const grid=document.getElementById('card-grid');
+  const filtered=activeFilter==='all'?cards:cards.filter(c=>c.type===activeFilter);
+  grid.innerHTML=filtered.map(c=>`<div class="fc-card" onclick="this.classList.toggle('flipped')"><div class="fc-inner"><div class="fc-front"><div><div class="fc-structure">${c.type}</div><div class="fc-label">${c.name}</div></div><div class="fc-hint">&#8635; click to reveal</div><div class="fc-atom">${c.symbol}</div></div><div class="fc-back"><div class="fc-table">${c.rows.map(([k,v])=>`<div class="fc-row"><span class="fc-k">${k}</span><span class="fc-v">${v}</span></div>`).join('')}</div><div class="fc-hint">&#8635; click to flip back</div></div></div></div>`).join('');
+}
+renderCards();
+
+// ===== CALCULATOR =====
+function updateCalcUI(){
+  const sys=document.getElementById('system').value;
+  const ef=document.getElementById('extra-fields');
+  const fd=document.getElementById('formula-display');
+  if(sys==='cubic'){ef.innerHTML='';fd.innerHTML=`<div class="formula-box"><div class="flabel">Cubic:</div><div class="feq">${frac('1','d<sup>2</sup>')} = ${frac('h<sup>2</sup>+k<sup>2</sup>+l<sup>2</sup>','a<sup>2</sup>')}</div><div class="feq">&#8594; d = ${frac('a','&#8730;(h<sup>2</sup>+k<sup>2</sup>+l<sup>2</sup>)')}</div></div>`;}
+  else if(sys==='hex'){ef.innerHTML=`<div class="field"><label>c (&#8491;)</label><input type="number" id="cc" value="4.684" step="0.001"></div>`;fd.innerHTML=`<div class="formula-box"><div class="flabel">Hexagonal:</div><div class="feq">${frac('1','d<sup>2</sup>')} = ${frac('4','3')} &middot; ${frac('h<sup>2</sup>+hk+k<sup>2</sup>','a<sup>2</sup>')} + ${frac('l<sup>2</sup>','c<sup>2</sup>')}</div></div>`;}
+  else if(sys==='tetra'){ef.innerHTML=`<div class="field"><label>c (&#8491;)</label><input type="number" id="cc" value="3.0" step="0.001"></div>`;fd.innerHTML=`<div class="formula-box"><div class="flabel">Tetragonal:</div><div class="feq">${frac('1','d<sup>2</sup>')} = ${frac('h<sup>2</sup>+k<sup>2</sup>','a<sup>2</sup>')} + ${frac('l<sup>2</sup>','c<sup>2</sup>')}</div></div>`;}
+  else{ef.innerHTML=`<div class="field"><label>b (&#8491;)</label><input type="number" id="bb" value="3.5" step="0.001"></div><div class="field"><label>c (&#8491;)</label><input type="number" id="cc" value="4.0" step="0.001"></div>`;fd.innerHTML=`<div class="formula-box"><div class="flabel">Orthorhombic:</div><div class="feq">${frac('1','d<sup>2</sup>')} = ${frac('h<sup>2</sup>','a<sup>2</sup>')} + ${frac('k<sup>2</sup>','b<sup>2</sup>')} + ${frac('l<sup>2</sup>','c<sup>2</sup>')}</div></div>`;}
+}
+updateCalcUI();
+function calcD(){
+  const sys=document.getElementById('system').value;
+  const h=parseFloat(document.getElementById('hh').value)||0;
+  const k=parseFloat(document.getElementById('kk').value)||0;
+  const l=parseFloat(document.getElementById('ll').value)||0;
+  const a=parseFloat(document.getElementById('aa').value)||1;
+  let inv_d2,formulaHTML,note='';
+  if(sys==='cubic'){
+    const denom=h*h+k*k+l*l;if(denom===0){alert('(hkl) cannot all be zero');return;}
+    inv_d2=denom/(a*a);formulaHTML=`d = ${frac(a,'&#8730;('+h+'&sup2;+'+k+'&sup2;+'+l+'&sup2;)')} = ${frac(a,'&#8730;'+denom)}`;
+    const bccOk=(h+k+l)%2===0;const allOdd=[h,k,l].every(x=>Math.abs(x)%2===1);const allEven=[h,k,l].every(x=>x%2===0);const fccOk=allOdd||allEven;
+    if(bccOk&&fccOk)note='&#10003; Present in SC, BCC, and FCC';
+    else if(bccOk)note='&#10003; BCC present &nbsp;|&nbsp; &#9888; FCC absent (mixed indices)';
+    else if(fccOk)note='&#9888; BCC absent (h+k+l odd) &nbsp;|&nbsp; &#10003; FCC present';
+    else note='&#9888; Absent in both BCC and FCC';
+  }else if(sys==='hex'){const c=parseFloat(document.getElementById('cc').value)||1;inv_d2=(4/3)*(h*h+h*k+k*k)/(a*a)+(l*l)/(c*c);formulaHTML=`See formula panel`;}
+  else if(sys==='tetra'){const c=parseFloat(document.getElementById('cc').value)||1;inv_d2=(h*h+k*k)/(a*a)+(l*l)/(c*c);formulaHTML=`See formula panel`;}
+  else{const b=parseFloat(document.getElementById('bb').value)||1;const c=parseFloat(document.getElementById('cc').value)||1;inv_d2=(h*h)/(a*a)+(k*k)/(b*b)+(l*l)/(c*c);formulaHTML=`See formula panel`;}
+  if(inv_d2<=0){alert('Invalid parameters');return;}
+  const d=1/Math.sqrt(inv_d2);
+  const rb=document.getElementById('result-box');rb.style.display='block';
+  rb.innerHTML=`<div class="result-label">d-spacing</div><div class="result-val">${d.toFixed(4)}<span class="result-unit">&#8491;</span></div><div class="result-val" style="font-size:20px;margin-top:6px">${(d/10).toFixed(5)}<span class="result-unit">nm</span></div><div class="result-detail" style="margin-top:16px"><b>Plane:</b> (${h} ${k} ${l})<br><span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap"><b>Formula:</b> ${formulaHTML}</span><br>${note?`<b>Reflections:</b> <span style="color:${note.includes('&#10003; Present in SC')?'#4ade80':'var(--accent2)'}">${note}</span>`:''}</div>`;
+}
+function calcTheta(){
+  const rb=document.getElementById('result-box');if(rb.style.display==='none'){alert('Calculate d-spacing first');return;}
+  const d=parseFloat(rb.querySelector('.result-val').textContent);
+  const lambda=parseFloat(document.getElementById('lambda').value)||1.5406;
+  const n=parseFloat(document.getElementById('nn').value)||1;
+  const sinTheta=n*lambda/(2*d);
+  const tb=document.getElementById('theta-box');tb.style.display='block';
+  if(sinTheta>1){tb.innerHTML=`<div style="color:var(--accent3);font-size:14px">No real solution: n&#955;/(2d) = ${sinTheta.toFixed(3)} &gt; 1<br>No diffraction peak for this plane at this wavelength.</div>`;return;}
+  const theta=Math.asin(sinTheta)*180/Math.PI;
+  tb.innerHTML=`<div class="result-label">Bragg angle (2&#952;)</div><div class="result-val">${(2*theta).toFixed(3)}<span class="result-unit">&deg;</span></div><div class="result-detail" style="margin-top:12px"><b>&#952; =</b> ${theta.toFixed(3)}&deg;<br><b>&#955; =</b> ${lambda} &#8491; &nbsp;|&nbsp; <b>n =</b> ${n}<br><b>sin &#952; =</b> ${sinTheta.toFixed(4)}</div>`;
+}
+
+// ===== QUIZ DATA =====
+const allQuestions=[
+  {cat:'Miller Planes',q:'Which family of planes is the close-packed plane in FCC?',opts:['{111}','{110}','{100}','{002}'],ans:0,exp:'In FCC, the {111} planes are close-packed. They contain the face diagonals and are the densest planes.'},
+  {cat:'Miller Planes',q:'In BCC, what is the densest (highest planar density) plane?',opts:['{110}','{111}','{100}','{211}'],ans:0,exp:'BCC has no true close-packed planes, but {110} has the highest planar density.'},
+  {cat:'Miller Planes',q:'A plane intersects axes at a=1, b=inf, c=inf. What are its Miller indices?',opts:['(100)','(010)','(001)','(110)'],ans:0,exp:'Reciprocals: 1/1, 1/inf, 1/inf gives (100). This is the x-face of the unit cell.'},
+  {cat:'Miller Planes',q:'A plane intersects at a=1, b=1, c=1. What are its Miller indices?',opts:['(111)','(110)','(100)','(112)'],ans:0,exp:'Reciprocals: 1/1, 1/1, 1/1 gives (111). The octahedral plane.'},
+  {cat:'Miller Planes',q:'What is the direction perpendicular to the (110) plane in a cubic system?',opts:['[110]','[111]','[001]','[100]'],ans:0,exp:'In cubic systems, [hkl] is perpendicular to (hkl). So [110] is perpendicular to (110).'},
+  {cat:'Miller Planes',q:'A plane intersects at a=1, b=2, c=inf. What are its Miller indices?',opts:['(210)','(120)','(012)','(100)'],ans:0,exp:'Reciprocals: 1, 1/2, 0. Multiply by 2 to get integers: (210).'},
+  {cat:'Lattice Params',q:'What is the atomic packing factor (APF) of BCC?',opts:['0.6802','0.7405','0.5236','0.9069'],ans:0,exp:'BCC: 2 atoms per cell. APF = pi*sqrt(3)/8 = 0.6802 (68.0%).'},
+  {cat:'Lattice Params',q:'How many atoms are in one FCC unit cell?',opts:['4','2','1','6'],ans:0,exp:'FCC: 8 corners x 1/8 = 1, plus 6 face centres x 1/2 = 3. Total = 4 atoms.'},
+  {cat:'Lattice Params',q:'What is the relationship between lattice parameter a and atomic radius r in FCC?',opts:['a = 2sqrt(2) r','a = 4r/sqrt(3)','a = 2r','a = 4r'],ans:0,exp:'In FCC, atoms touch along face diagonals: 4r = a*sqrt(2), so a = 2*sqrt(2)*r.'},
+  {cat:'Lattice Params',q:'What is the coordination number of HCP?',opts:['12','8','6','4'],ans:0,exp:'HCP has coordination number 12, the same as FCC. Each atom has 6 in-plane, 3 above, and 3 below.'},
+  {cat:'Lattice Params',q:'What is the ideal c/a ratio for HCP?',opts:['1.633','1.414','1.732','2.000'],ans:0,exp:'Ideal HCP has c/a = sqrt(8/3) = 1.633. This gives equal bond lengths in all directions.'},
+  {cat:'Lattice Params',q:'How many atoms are in one HCP unit cell (conventional hexagonal)?',opts:['6','2','4','12'],ans:0,exp:'HCP: 12 corner atoms x 1/6 = 2, 2 face atoms x 1/2 = 1, 3 internal atoms = 6 total.'},
+  {cat:'APF / Density',q:'Which structure has the highest APF?',opts:['FCC and HCP (tied)','BCC','Simple Cubic','Diamond cubic'],ans:0,exp:'FCC and HCP both have APF = 0.7405. They are both close-packed structures.'},
+  {cat:'APF / Density',q:'The APF of simple cubic (SC) is:',opts:['pi/6 = 0.5236','pi*sqrt(3)/8 = 0.6802','pi/(3*sqrt(2)) = 0.7405','pi/4 = 0.7854'],ans:0,exp:'SC: 1 atom per cell, a = 2r. APF = (4/3)*pi*r^3 / (2r)^3 = pi/6 = 0.5236.'},
+  {cat:'APF / Density',q:'For BCC, which direction is close-packed (atoms touch)?',opts:['<111>','<110>','<100>','<001>'],ans:0,exp:'In BCC, atoms touch along the body diagonal <111>: body diagonal length = a*sqrt(3) = 4r.'},
+  {cat:'APF / Density',q:'Which plane in FCC has the highest planar density?',opts:['(111)','(100)','(110)','(200)'],ans:0,exp:'The FCC (111) plane is close-packed, with planar density 2/(sqrt(3)*a^2).'},
+  {cat:'APF / Density',q:'BCC iron transforms to FCC at 912 deg C. Which phase is denser?',opts:['FCC (gamma-Fe)','BCC (alpha-Fe)','Same density','Cannot determine'],ans:0,exp:'FCC gamma-Fe has 4 atoms in a larger unit cell but packs more efficiently than BCC alpha-Fe.'},
+  {cat:'Miller Planes',q:'In BCC, which reflection is systematically absent?',opts:['(100)','(110)','(200)','(211)'],ans:0,exp:'BCC extinction rule: h+k+l must be even. For (100): 1+0+0=1 (odd), so it is absent.'},
+  {cat:'Miller Planes',q:'In FCC, which reflection is allowed?',opts:['(111)','(100)','(110)','(210)'],ans:0,exp:'FCC rule: all odd or all even. (111) is all odd, so it is allowed. Others have mixed indices.'},
+  {cat:'Miller Planes',q:'What peak would FCC show that BCC would not, given BCC shows (110),(200),(211)?',opts:['(111)','(200)','(220)','(310)'],ans:0,exp:'FCC allows all-odd indices. (111) is all odd so FCC shows it, but BCC does not (1+1+1=3, odd).'}
+];
+
+// ===== QUIZ LOGIC =====
+let quizMode='all',score=0,total=0,questionNum=0,answered=false,currentQ=null;
+let examQuestions=[],examIdx=0,examScore=0,examTimer=null,examSeconds=0,examAnswers=[];
+let lastExamCount=15,lastExamSeconds=600;
+
+function setMode(mode,btn){quizMode=mode;document.querySelectorAll('.q-mode-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function getFilteredQuestions(){
+  if(quizMode==='planes')return allQuestions.filter(q=>q.cat==='Miller Planes');
+  if(quizMode==='params')return allQuestions.filter(q=>q.cat==='Lattice Params');
+  if(quizMode==='apf')return allQuestions.filter(q=>q.cat==='APF / Density');
+  return allQuestions;
+}
+function showLobby(){clearInterval(examTimer);document.getElementById('quiz-lobby').style.display='block';document.getElementById('quiz-practice').style.display='none';document.getElementById('quiz-exam').style.display='none';document.getElementById('quiz-results').style.display='none';}
+function startPractice(){score=0;total=0;questionNum=0;answered=false;document.getElementById('quiz-lobby').style.display='none';document.getElementById('quiz-practice').style.display='block';document.getElementById('score-badge').textContent='Score: 0 / 0';nextQ();}
+function endSession(){showLobby();}
+function nextQ(){
+  answered=false;
+  const pool=getFilteredQuestions();currentQ=pool[Math.floor(Math.random()*pool.length)];questionNum++;
+  document.getElementById('q-progress').textContent=`Question ${questionNum}`;document.getElementById('q-cat').textContent=currentQ.cat;document.getElementById('q-text').textContent=currentQ.q;document.getElementById('q-feedback').textContent='';document.getElementById('q-next').style.display='none';
+  const idxs=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idxs[i],idxs[j]]=[idxs[j],idxs[i]];}
+  const correct=currentQ.opts[currentQ.ans];
+  document.getElementById('q-options').innerHTML=idxs.map(i=>currentQ.opts[i]).map(o=>`<button class="q-opt" onclick="checkAnswer(this,'${o.replace(/'/g,"\\'")}','${correct.replace(/'/g,"\\'")}')">${o}</button>`).join('');
+}
+function checkAnswer(btn,chosen,correct){
+  if(answered)return;answered=true;total++;
+  document.querySelectorAll('.q-opt').forEach(b=>{b.disabled=true;if(b.textContent===correct)b.classList.add('correct');});
+  if(chosen===correct){score++;btn.classList.add('correct');document.getElementById('q-feedback').innerHTML=`<span style="color:#4ade80">&#10003; Correct!</span>  ${currentQ.exp}`;}
+  else{btn.classList.add('wrong');document.getElementById('q-feedback').innerHTML=`<span style="color:var(--accent3)">&#10007; Incorrect.</span>  ${currentQ.exp}`;}
+  document.getElementById('score-badge').textContent=`Score: ${score} / ${total}`;document.getElementById('q-next').style.display='inline-block';
+}
+function startExam(){
+  const count=parseInt(document.getElementById('exam-count').value);const secs=parseInt(document.getElementById('exam-time').value);
+  lastExamCount=count;lastExamSeconds=secs;
+  const pool=[...allQuestions].sort(()=>Math.random()-0.5).slice(0,count);
+  examQuestions=pool.map(q=>{const idxs=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idxs[i],idxs[j]]=[idxs[j],idxs[i]];}const correct=q.opts[q.ans];return{...q,shuffled:idxs.map(i=>q.opts[i]),correct};});
+  examIdx=0;examScore=0;examSeconds=secs;examAnswers=[];
+  document.getElementById('quiz-lobby').style.display='none';document.getElementById('quiz-exam').style.display='block';document.getElementById('exam-q-total').textContent=count;document.getElementById('exam-timer').style.color='var(--accent)';
+  renderExamQuestion();clearInterval(examTimer);
+  examTimer=setInterval(()=>{examSeconds--;const m=Math.floor(examSeconds/60),s=examSeconds%60;document.getElementById('exam-timer').textContent=`${m}:${s.toString().padStart(2,'0')}`;if(examSeconds<=30)document.getElementById('exam-timer').style.color='var(--accent3)';if(examSeconds<=0)endExam(true);},1000);
+}
+function renderExamQuestion(){
+  const q=examQuestions[examIdx];document.getElementById('exam-q-num').textContent=examIdx+1;document.getElementById('exam-cat').textContent=q.cat;document.getElementById('exam-text').textContent=q.q;document.getElementById('exam-progress-bar').style.width=`${(examIdx/examQuestions.length)*100}%`;
+  document.getElementById('exam-options').innerHTML=q.shuffled.map(o=>`<button class="q-opt" onclick="examAnswer(this,'${o.replace(/'/g,"\\'")}')">${o}</button>`).join('');
+}
+function examAnswer(btn,chosen){
+  document.querySelectorAll('#exam-options .q-opt').forEach(b=>b.disabled=true);
+  const q=examQuestions[examIdx];const ok=chosen===q.correct;
+  if(ok){examScore++;btn.classList.add('correct');}else{btn.classList.add('wrong');}
+  document.querySelectorAll('#exam-options .q-opt').forEach(b=>{if(b.textContent===q.correct)b.classList.add('correct');});
+  examAnswers.push({q:q.q,chosen,correct:q.correct,ok,exp:q.exp});
+  setTimeout(()=>{examIdx++;if(examIdx>=examQuestions.length){endExam(false);}else{renderExamQuestion();}},900);
+}
+function endExam(timeout){
+  clearInterval(examTimer);document.getElementById('quiz-exam').style.display='none';document.getElementById('quiz-results').style.display='block';
+  const tot=examQuestions.length;const pct=Math.round((examScore/tot)*100);
+  const emoji=pct>=90?'&#127775;':pct>=70?'&#128170;':pct>=50?'&#128077;':'&#128218;';
+  document.getElementById('results-emoji').innerHTML=emoji;
+  document.getElementById('results-label').textContent=timeout?'Time up! Final score':'Exam complete';
+  document.getElementById('results-score').textContent=`${examScore} / ${tot}`;
+  document.getElementById('results-detail').textContent=`${pct}% — ${timeout?'ran out of time':'all questions answered'}`;
+  const wrong=examAnswers.filter(a=>!a.ok);
+  document.getElementById('results-breakdown').innerHTML=wrong.length===0?`<div style="color:#4ade80;font-family:var(--mono);font-size:13px">&#10003; Perfect score! All answers correct.</div>`:
+    `<div style="font-family:var(--mono);font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">Review missed questions</div>`+
+    wrong.map(a=>`<div style="margin-bottom:14px;font-family:var(--mono);font-size:12px;line-height:1.8;border-left:2px solid var(--accent3);padding-left:12px"><div style="color:var(--text)">${a.q}</div><div style="color:var(--accent3)">Your answer: ${a.chosen}</div><div style="color:#4ade80">Correct: ${a.correct}</div><div style="color:var(--text2);font-size:11px">${a.exp}</div></div>`).join('');
+}
+function retryExam(){document.getElementById('quiz-results').style.display='none';showLobby();}
+
+// ===== 3D VISUALISER =====
+let vizInited=false,rotX=0.4,rotY=0.6,dragging=false,lastMX=0,lastMY=0,camDist=5,vizStructure='bcc',vizRAF=null;
+const structInfo={
+  bcc:{atomColor:'#a0a0ff',centerColor:'#ff9966',info:`<b style="color:var(--accent2)">Body-Centered Cubic</b><br><br><span style="color:var(--text2)">Atoms/cell:</span> <b>2</b><br><span style="color:var(--text2)">APF:</span> <b>0.6802</b><br><span style="color:var(--text2)">Coord. No.:</span> <b>8</b><br><span style="color:var(--text2)">a =</span> <b>4r/&#8730;3</b><br><span style="color:var(--text2)">Close-packed:</span> <b>&#10216;111&#10217;</b><br><br><span style="color:var(--text3);font-size:11px">Orange = body-centre atom<br>Blue = corner atoms (shared 1/8)</span>`},
+  fcc:{atomColor:'#a0a0ff',centerColor:'#ff9966',info:`<b style="color:var(--accent2)">Face-Centered Cubic</b><br><br><span style="color:var(--text2)">Atoms/cell:</span> <b>4</b><br><span style="color:var(--text2)">APF:</span> <b>0.7405</b><br><span style="color:var(--text2)">Coord. No.:</span> <b>12</b><br><span style="color:var(--text2)">a =</span> <b>2&#8730;2 r</b><br><span style="color:var(--text2)">Close-packed:</span> <b>&#10216;110&#10217;</b><br><br><span style="color:var(--text3);font-size:11px">Orange = face-centre atoms (shared 1/2)<br>Blue = corner atoms (shared 1/8)</span>`},
+  hcp:{atomColor:'#a0a0ff',centerColor:'#ff9966',info:`<b style="color:var(--accent2)">Hexagonal Close-Packed</b><br><br><span style="color:var(--text2)">Atoms/cell:</span> <b>6</b><br><span style="color:var(--text2)">APF:</span> <b>0.7405</b><br><span style="color:var(--text2)">Coord. No.:</span> <b>12</b><br><span style="color:var(--text2)">c/a ideal:</span> <b>1.633</b><br><span style="color:var(--text2)">Stacking:</span> <b>ABABAB</b><br><br><span style="color:var(--text3);font-size:11px">Orange = internal mid-layer atoms<br>Blue = layer atoms (shared)</span>`},
+  sc:{atomColor:'#a0a0ff',centerColor:'#a0a0ff',info:`<b style="color:var(--accent2)">Simple Cubic</b><br><br><span style="color:var(--text2)">Atoms/cell:</span> <b>1</b><br><span style="color:var(--text2)">APF:</span> <b>0.5236</b><br><span style="color:var(--text2)">Coord. No.:</span> <b>6</b><br><span style="color:var(--text2)">a =</span> <b>2r</b><br><span style="color:var(--text2)">Example:</span> <b>Polonium (Po)</b><br><br><span style="color:var(--text3);font-size:11px">Only element stable in SC at room temperature</span>`}
+};
+function getAtoms(t){
+  const c=0.5,edges=[[[-c,-c,-c],[c,-c,-c]],[[-c,-c,-c],[-c,c,-c]],[[-c,-c,-c],[-c,-c,c]],[[c,c,c],[-c,c,c]],[[c,c,c],[c,-c,c]],[[c,c,c],[c,c,-c]],[[c,-c,c],[-c,-c,c]],[[c,-c,c],[c,-c,-c]],[[-c,c,c],[-c,c,-c]],[[-c,c,-c],[c,c,-c]],[[-c,c,-c],[-c,-c,-c]],[[c,c,-c],[c,-c,-c]]];
+  const corners=[[c,c,c],[c,c,-c],[c,-c,c],[c,-c,-c],[-c,c,c],[-c,c,-c],[-c,-c,c],[-c,-c,-c]];
+  if(t==='sc')return{corners,extras:[],edges};
+  if(t==='bcc')return{corners,extras:[[0,0,0]],edges};
+  if(t==='fcc')return{corners,extras:[[0,0,c],[0,0,-c],[0,c,0],[0,-c,0],[c,0,0],[-c,0,0]],edges};
+  if(t==='hcp'){const s3=Math.sqrt(3)/2,h=0.816,sc=0.5;
+    return{corners:[[0,0,0],[sc,0,0],[sc/2,s3*sc,0],[-sc/2,s3*sc,0],[-sc,0,0],[-sc/2,-s3*sc,0],[sc/2,-s3*sc,0],[0,0,h],[sc,0,h],[sc/2,s3*sc,h],[-sc/2,s3*sc,h],[-sc,0,h],[-sc/2,-s3*sc,h],[sc/2,-s3*sc,h]].map(([x,y,z])=>[x*0.7,y*0.7,z-h/2]),
+    extras:[[sc/2*0.7,s3*sc/3*0.7,h*0.25],[0,s3*sc*2/3*0.7,h*0.25],[-sc/2*0.7,s3*sc/3*0.7,h*0.25]],edges:[]};}
+  return{corners:[],extras:[],edges:[]};
+}
+function rp(x,y,z,rx,ry){let y2=y*Math.cos(rx)-z*Math.sin(rx),z2=y*Math.sin(rx)+z*Math.cos(rx),x2=x*Math.cos(ry)+z2*Math.sin(ry),z3=-x*Math.sin(ry)+z2*Math.cos(ry);return[x2,y2,z3];}
+function proj(x,y,z,W,H){const sc=camDist/(camDist+z+2);return[W/2+x*sc*130,H/2-y*sc*130];}
+function drawViz(){
+  const canvas=document.getElementById('viz-canvas');if(!canvas)return;
+  const dpr=window.devicePixelRatio||1,W=canvas.clientWidth,H=Math.max(360,W*0.62);
+  if(canvas.width!==W*dpr||canvas.height!==H*dpr){canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.height=H+'px';}
+  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const{corners,extras,edges}=getAtoms(vizStructure);const info=structInfo[vizStructure];
+  ctx.strokeStyle='rgba(117,114,252,0.35)';ctx.lineWidth=1.2;
+  for(const[a,b]of edges){const[ax,ay,az]=rp(...a,rotX,rotY),[bx,by,bz]=rp(...b,rotX,rotY),[px1,py1]=proj(ax,ay,az,W,H),[px2,py2]=proj(bx,by,bz,W,H);ctx.beginPath();ctx.moveTo(px1,py1);ctx.lineTo(px2,py2);ctx.stroke();}
+  const all=[...corners.map(p=>({p,t:'c'})),...extras.map(p=>({p,t:'e'}))];
+  const rot=all.map(a=>{const[rx,ry,rz]=rp(...a.p,rotX,rotY);const[px,py]=proj(rx,ry,rz,W,H);return{...a,rx,ry,rz,px,py};}).sort((a,b)=>a.rz-b.rz);
+  for(const atom of rot){const r=atom.t==='c'?11:15;const col=atom.t==='c'?info.atomColor:info.centerColor;const g=ctx.createRadialGradient(atom.px-r*.3,atom.py-r*.3,r*.1,atom.px,atom.py,r);g.addColorStop(0,'#ffffff');g.addColorStop(.25,col);g.addColorStop(1,col+'44');ctx.beginPath();ctx.arc(atom.px,atom.py,r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.stroke();}
+  vizRAF=requestAnimationFrame(drawViz);
+}
+function loadStructure(type,btn){
+  vizStructure=type;document.querySelectorAll('[onclick^="loadStructure"]').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.getElementById('viz-info').innerHTML=structInfo[type].info;
+}
+function initViz(){
+  if(vizInited)return;vizInited=true;
+  document.getElementById('viz-info').innerHTML=structInfo['bcc'].info;
+  const canvas=document.getElementById('viz-canvas');
+  canvas.addEventListener('mousedown',e=>{dragging=true;lastMX=e.clientX;lastMY=e.clientY;canvas.style.cursor='grabbing';});
+  window.addEventListener('mouseup',()=>{dragging=false;canvas.style.cursor='grab';});
+  window.addEventListener('mousemove',e=>{if(!dragging)return;rotY+=(e.clientX-lastMX)*.012;rotX+=(e.clientY-lastMY)*.012;lastMX=e.clientX;lastMY=e.clientY;});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();camDist=Math.max(2,Math.min(10,camDist+e.deltaY*.01));},{passive:false});
+  canvas.addEventListener('touchstart',e=>{dragging=true;lastMX=e.touches[0].clientX;lastMY=e.touches[0].clientY;},{passive:true});
+  canvas.addEventListener('touchend',()=>dragging=false);
+  canvas.addEventListener('touchmove',e=>{if(!dragging)return;rotY+=(e.touches[0].clientX-lastMX)*.012;rotX+=(e.touches[0].clientY-lastMY)*.012;lastMX=e.touches[0].clientX;lastMY=e.touches[0].clientY;},{passive:true});
+  drawViz();
+}
+
+function showTab(id,e){
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');e.target.classList.add('active');
+  if(id==='viz')initViz();
+}
+
+// ===== AI CHAT =====
+let chatHistory=[];
+function suggest(btn){document.getElementById('chat-input').value=btn.textContent;sendMessage();}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function appendBubble(role,html){const msgs=document.getElementById('chat-messages');const div=document.createElement('div');div.className=`chat-bubble ${role}`;div.innerHTML=`<div class="bubble-avatar ${role}">${role==='ai'?'CC':'YOU'}</div><div class="bubble-text">${html}</div>`;msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;return div;}
+function formatResponse(text){return text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>').split('\n\n').map(p=>p.trim()?`<p>${p.replace(/\n/g,'<br>')}</p>`:'').join('');}
+async function sendMessage(){
+  const input=document.getElementById('chat-input');const text=input.value.trim();if(!text)return;
+  input.value='';appendBubble('user',text);chatHistory.push({role:'user',parts:[{text}]});
+  const td=appendBubble('ai','<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>');
+  document.getElementById('chat-send').disabled=true;
+  try{
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:chatHistory})});
+    const data=await res.json();td.remove();
+    if(data.error){appendBubble('ai',`<span style="color:var(--accent3)">Error: ${data.error}</span>`);chatHistory.pop();}
+    else{chatHistory.push({role:'model',parts:[{text:data.reply}]});appendBubble('ai',formatResponse(data.reply));}
+  }catch(err){td.remove();appendBubble('ai',`<span style="color:var(--accent3)">Network error: ${err.message}</span>`);chatHistory.pop();}
+  document.getElementById('chat-send').disabled=false;document.getElementById('chat-messages').scrollTop=999999;
+}
+</script>
+</body>
+</html>
